@@ -405,7 +405,7 @@ impl FromWorld for LightPassPipeline
     {
         let render_device = world.resource::<RenderDevice>();
 
-        let sdf_bind_group_layout = render_device.create_bind_group_layout(
+        let sdf_layout_desc = BindGroupLayoutDescriptor::new(
             "sdf_bind_group_layout",
             &[
                 // Camera.
@@ -444,7 +444,7 @@ impl FromWorld for LightPassPipeline
             ],
         );
 
-        let ss_probe_bind_group_layout = render_device.create_bind_group_layout(
+        let ss_probe_layout_desc = BindGroupLayoutDescriptor::new(
             "ss_probe_bind_group_layout",
             &[
                 // Camera.
@@ -534,7 +534,7 @@ impl FromWorld for LightPassPipeline
             ],
         );
 
-        let ss_bounce_bind_group_layout = render_device.create_bind_group_layout(
+        let ss_bounce_layout_desc = BindGroupLayoutDescriptor::new(
             "ss_bounce_bind_group_layout",
             &[
                 // Camera.
@@ -602,7 +602,7 @@ impl FromWorld for LightPassPipeline
             ],
         );
 
-        let ss_blend_bind_group_layout = render_device.create_bind_group_layout(
+        let ss_blend_layout_desc = BindGroupLayoutDescriptor::new(
             "ss_blend_bind_group_layout",
             &[
                 // Camera.
@@ -681,7 +681,7 @@ impl FromWorld for LightPassPipeline
             ],
         );
 
-        let ss_filter_bind_group_layout = render_device.create_bind_group_layout(
+        let ss_filter_layout_desc = BindGroupLayoutDescriptor::new(
             "ss_filter_bind_group_layout",
             &[
                 // Camera.
@@ -771,6 +771,21 @@ impl FromWorld for LightPassPipeline
             ],
         );
 
+        // Realize concrete bind group layouts from the descriptors. Bevy 0.18
+        // moved the descriptor (label + entries) into the pipeline descriptor,
+        // but the render node still needs the concrete `BindGroupLayout` to build
+        // bind groups each frame, so we keep both.
+        let sdf_bind_group_layout =
+            render_device.create_bind_group_layout("sdf_bind_group_layout", &sdf_layout_desc.entries);
+        let ss_probe_bind_group_layout = render_device
+            .create_bind_group_layout("ss_probe_bind_group_layout", &ss_probe_layout_desc.entries);
+        let ss_bounce_bind_group_layout = render_device
+            .create_bind_group_layout("ss_bounce_bind_group_layout", &ss_bounce_layout_desc.entries);
+        let ss_blend_bind_group_layout = render_device
+            .create_bind_group_layout("ss_blend_bind_group_layout", &ss_blend_layout_desc.entries);
+        let ss_filter_bind_group_layout = render_device
+            .create_bind_group_layout("ss_filter_bind_group_layout", &ss_filter_layout_desc.entries);
+
         let (shader_sdf, gi_ss_probe, gi_ss_bounce, gi_ss_blend, gi_ss_filter) = {
             let assets_server = world.resource::<AssetServer>();
             (
@@ -786,7 +801,7 @@ impl FromWorld for LightPassPipeline
 
         let sdf_pipeline = pipeline_cache.queue_compute_pipeline(ComputePipelineDescriptor {
             label:                            Some("gi_sdf_pipeline".into()),
-            layout:                           vec![sdf_bind_group_layout.clone()],
+            layout:                           vec![sdf_layout_desc.clone()],
             shader:                           shader_sdf,
             shader_defs:                      vec![],
             entry_point:                      Some(SDF_PIPELINE_ENTRY.into()),
@@ -796,7 +811,7 @@ impl FromWorld for LightPassPipeline
 
         let ss_probe_pipeline = pipeline_cache.queue_compute_pipeline(ComputePipelineDescriptor {
             label:                            Some("gi_ss_probe_pipeline".into()),
-            layout:                           vec![ss_probe_bind_group_layout.clone()],
+            layout:                           vec![ss_probe_layout_desc.clone()],
             shader:                           gi_ss_probe,
             shader_defs:                      vec![],
             entry_point:                      Some(SS_PROBE_PIPELINE_ENTRY.into()),
@@ -806,7 +821,7 @@ impl FromWorld for LightPassPipeline
 
         let ss_bounce_pipeline = pipeline_cache.queue_compute_pipeline(ComputePipelineDescriptor {
             label:                            Some("gi_ss_bounce_pipeline".into()),
-            layout:                           vec![ss_bounce_bind_group_layout.clone()],
+            layout:                           vec![ss_bounce_layout_desc.clone()],
             shader:                           gi_ss_bounce,
             shader_defs:                      vec![],
             entry_point:                      Some(SS_BOUNCE_PIPELINE_ENTRY.into()),
@@ -816,7 +831,7 @@ impl FromWorld for LightPassPipeline
 
         let ss_blend_pipeline = pipeline_cache.queue_compute_pipeline(ComputePipelineDescriptor {
             label:                            Some("gi_blend_pipeline".into()),
-            layout:                           vec![ss_blend_bind_group_layout.clone()],
+            layout:                           vec![ss_blend_layout_desc.clone()],
             shader:                           gi_ss_blend,
             shader_defs:                      vec![],
             entry_point:                      Some(SS_BLEND_PIPELINE_ENTRY.into()),
@@ -826,7 +841,7 @@ impl FromWorld for LightPassPipeline
 
         let ss_filter_pipeline = pipeline_cache.queue_compute_pipeline(ComputePipelineDescriptor {
             label:                            Some("gi_filer_pipeline".into()),
-            layout:                           vec![ss_filter_bind_group_layout.clone()],
+            layout:                           vec![ss_filter_layout_desc.clone()],
             shader:                           gi_ss_filter,
             shader_defs:                      vec![],
             entry_point:                      Some(SS_FILTER_PIPELINE_ENTRY.into()),
